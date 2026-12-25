@@ -9,7 +9,7 @@
           "api_key": "API キー"
         },
         "data_description": {
-          "url": "Hermes API サーバーのベース URL（例: http://hermes.local:8642）。",
+          "url": "プロトコルとポートを含む Hermes API サーバーのベース URL。",
           "api_key": "Hermes サーバーの ~/.hermes/api_server_key.txt に保存されている Bearer キー。"
         }
       },

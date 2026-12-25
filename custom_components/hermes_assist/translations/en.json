@@ -9,7 +9,7 @@
           "api_key": "API Key"
         },
         "data_description": {
-          "url": "Base URL of your Hermes API server (for example, http://hermes.local:8642).",
+          "url": "Base URL of your Hermes API server including protocol and port.",
           "api_key": "Bearer token from ~/.hermes/api_server_key.txt."
         }
       },
