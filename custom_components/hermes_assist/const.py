@@ -42,15 +42,11 @@ RESET_PHRASES: frozenset[str] = frozenset(
 MSG_RESET_DONE = "会話をリセットしました。"
 MSG_CANNOT_CONNECT = "ハーメスに接続できませんでした。"
 MSG_TIMEOUT = "応答がタイムアウトしました。もう一度お試しください。"
-MSG_AUTH_ERROR = (
-    "ハーメスの認証エラーが発生しました。ホームアシスタントの設定を確認してください。"
-)
+MSG_AUTH_ERROR = "ハーメスの認証エラーが発生しました。ホームアシスタントの設定を確認してください。"
 MSG_UPSTREAM_AUTH_ERROR = (
     "ハーメス側のAI認証が切れている可能性があります。サーバーを確認してください。"
 )
-MSG_RATE_LIMIT = (
-    "AIの利用枠の上限に達した可能性があります。しばらく待ってから試してください。"
-)
+MSG_RATE_LIMIT = "AIの利用枠の上限に達した可能性があります。しばらく待ってから試してください。"
 MSG_STREAM_INTERRUPTED = "応答の途中で接続が切れました。"
 MSG_GENERIC_ERROR = "ハーメスでエラーが発生しました。"
 MSG_EMPTY_RESPONSE = "音声で読み上げられる内容がありませんでした。"

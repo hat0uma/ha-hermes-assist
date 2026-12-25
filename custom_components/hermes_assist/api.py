@@ -187,9 +187,7 @@ class HermesAPIClient:
     async def async_validate_connection(self) -> list[str]:
         """Validate connectivity and Bearer auth via GET /v1/models."""
         url = f"{self._base_url}/v1/models"
-        timeout = aiohttp.ClientTimeout(
-            total=CONNECT_TIMEOUT, sock_connect=CONNECT_TIMEOUT
-        )
+        timeout = aiohttp.ClientTimeout(total=CONNECT_TIMEOUT, sock_connect=CONNECT_TIMEOUT)
         try:
             async with self._session.get(
                 url,
@@ -202,7 +200,7 @@ class HermesAPIClient:
                 if resp.status != 200:
                     raise HermesConnectionError(f"Unexpected status {resp.status}")
                 payload = await resp.json(content_type=None)
-        except (HermesAuthError, HermesConnectionError):
+        except HermesAuthError, HermesConnectionError:
             raise
         except (TimeoutError, aiohttp.ClientError, ValueError) as err:
             raise HermesConnectionError(f"Connection failed: {type(err).__name__}") from err
@@ -236,9 +234,7 @@ class HermesAPIClient:
             "store": True,
             "conversation": conversation,
         }
-        req_timeout = aiohttp.ClientTimeout(
-            total=timeout, sock_connect=CONNECT_TIMEOUT
-        )
+        req_timeout = aiohttp.ClientTimeout(total=timeout, sock_connect=CONNECT_TIMEOUT)
         try:
             async with self._session.post(
                 url,
@@ -356,9 +352,7 @@ class HermesAPIClient:
             elif event_type in ("response.failed", "error"):
                 resp_obj = payload.get("response")
                 target = resp_obj if isinstance(resp_obj, dict) else payload
-                raise _classify_error_text(
-                    _extract_error_message(target, "Response failed")
-                )
+                raise _classify_error_text(_extract_error_message(target, "Response failed"))
             elif event_type == "hermes.status":
                 _LOGGER.debug("Hermes status event: %s", payload.get("kind"))
 

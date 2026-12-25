@@ -129,9 +129,7 @@ async def test_english_sentences_join_with_space() -> None:
 
     entity, _, _ = _make_entity(handler)
     chat_log = conversation.ChatLog("c1")
-    result = await entity._async_handle_message(
-        conversation.ConversationInput(text="hi"), chat_log
-    )
+    result = await entity._async_handle_message(conversation.ConversationInput(text="hi"), chat_log)
     assert result.response.speech["plain"]["speech"] == "Hello world. How are you?"
 
 
@@ -144,9 +142,7 @@ async def test_reset_phrase_exact_match_and_no_false_positive() -> None:
 
     # Normal utterance containing "最初から" must NOT trigger reset
     res1 = await entity._async_handle_message(
-        conversation.ConversationInput(
-            text="最初からやり直す方法は？", device_id="sat1"
-        ),
+        conversation.ConversationInput(text="最初からやり直す方法は？", device_id="sat1"),
         conversation.ChatLog("c1"),
     )
     assert len(client.calls) == 1

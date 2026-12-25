@@ -65,9 +65,7 @@ async def test_user_flow_success_and_duplicate_abort() -> None:
         ),
         pytest.raises(AbortFlow) as exc_info,
     ):
-        await flow2.async_step_user(
-            {CONF_URL: "HTTP://192.0.2.50:8642", CONF_API_KEY: "my-key"}
-        )
+        await flow2.async_step_user({CONF_URL: "HTTP://192.0.2.50:8642", CONF_API_KEY: "my-key"})
     assert exc_info.value.reason == "already_configured"
 
 

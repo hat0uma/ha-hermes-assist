@@ -86,9 +86,7 @@ def _install_ha_stubs() -> None:
         ) -> None:
             self.forwarded.append((entry.entry_id, list(platforms)))
 
-        async def async_unload_platforms(
-            self, entry: ConfigEntry, platforms: list[Any]
-        ) -> bool:
+        async def async_unload_platforms(self, entry: ConfigEntry, platforms: list[Any]) -> bool:
             self.unloaded.append((entry.entry_id, list(platforms)))
             return True
 
@@ -135,9 +133,7 @@ def _install_ha_stubs() -> None:
                 "description_placeholders": description_placeholders or {},
             }
 
-        def async_create_entry(
-            self, *, title: str, data: dict[str, Any]
-        ) -> dict[str, Any]:
+        def async_create_entry(self, *, title: str, data: dict[str, Any]) -> dict[str, Any]:
             return {
                 "type": "create_entry",
                 "title": title,
@@ -232,9 +228,7 @@ def _install_ha_stubs() -> None:
     ) -> None:
         hass.issues[(domain, issue_id)] = kwargs
 
-    def async_delete_issue(
-        hass: HomeAssistant, domain: str, issue_id: str
-    ) -> None:
+    def async_delete_issue(hass: HomeAssistant, domain: str, issue_id: str) -> None:
         hass.issues.pop((domain, issue_id), None)
 
     ir.IssueSeverity = IssueSeverity
@@ -364,9 +358,7 @@ def _install_ha_stubs() -> None:
                 and last.content.strip().endswith(("?", ";", "？", "؟"))
             )
 
-        def async_add_assistant_content_without_tools(
-            self, content: AssistantContent
-        ) -> None:
+        def async_add_assistant_content_without_tools(self, content: AssistantContent) -> None:
             self.content.append(content)
 
         async def async_add_delta_content_stream(

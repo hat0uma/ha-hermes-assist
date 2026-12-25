@@ -140,9 +140,7 @@ class HermesAssistConversationEntity(conversation.ConversationEntity):
         text = user_input.text.strip()
         if not text:
             chat_log.async_add_assistant_content_without_tools(
-                conversation.AssistantContent(
-                    agent_id=self.entity_id, content=MSG_EMPTY_RESPONSE
-                )
+                conversation.AssistantContent(agent_id=self.entity_id, content=MSG_EMPTY_RESPONSE)
             )
             return conversation.async_get_result_from_chat_log(user_input, chat_log)
 
@@ -152,9 +150,7 @@ class HermesAssistConversationEntity(conversation.ConversationEntity):
             async with state.lock:
                 self._reset_session(state)
             chat_log.async_add_assistant_content_without_tools(
-                conversation.AssistantContent(
-                    agent_id=self.entity_id, content=MSG_RESET_DONE
-                )
+                conversation.AssistantContent(agent_id=self.entity_id, content=MSG_RESET_DONE)
             )
             return conversation.async_get_result_from_chat_log(user_input, chat_log)
 
@@ -176,9 +172,7 @@ class HermesAssistConversationEntity(conversation.ConversationEntity):
             result_meta = StreamResult()
             succeeded = False
 
-            async def _delta_stream() -> AsyncGenerator[
-                conversation.AssistantContentDeltaDict
-            ]:
+            async def _delta_stream() -> AsyncGenerator[conversation.AssistantContentDeltaDict]:
                 nonlocal succeeded
                 emitted_any = False
                 last_chunk = ""
@@ -191,10 +185,7 @@ class HermesAssistConversationEntity(conversation.ConversationEntity):
                         return {"role": "assistant", "content": chunk}
                     sep = (
                         " "
-                        if last_chunk
-                        and chunk
-                        and last_chunk[-1].isascii()
-                        and chunk[0].isascii()
+                        if last_chunk and chunk and last_chunk[-1].isascii() and chunk[0].isascii()
                         else ""
                     )
                     last_chunk = chunk
@@ -235,42 +226,30 @@ class HermesAssistConversationEntity(conversation.ConversationEntity):
                         )
                         return
                     except HermesAuthError:
-                        _LOGGER.error(
-                            "Hermes gateway authentication failed; starting reauth flow"
-                        )
+                        _LOGGER.error("Hermes gateway authentication failed; starting reauth flow")
                         self._entry.async_start_reauth(self.hass)
-                        yield _make_delta(
-                            MSG_STREAM_INTERRUPTED if emitted_any else MSG_AUTH_ERROR
-                        )
+                        yield _make_delta(MSG_STREAM_INTERRUPTED if emitted_any else MSG_AUTH_ERROR)
                         return
                     except HermesUpstreamAuthError as err:
                         _LOGGER.error("Hermes upstream LLM auth failed: %s", err)
                         self._create_issue(ISSUE_UPSTREAM_AUTH, ir.IssueSeverity.ERROR)
                         yield _make_delta(
-                            MSG_STREAM_INTERRUPTED
-                            if emitted_any
-                            else MSG_UPSTREAM_AUTH_ERROR
+                            MSG_STREAM_INTERRUPTED if emitted_any else MSG_UPSTREAM_AUTH_ERROR
                         )
                         return
                     except HermesRateLimitError as err:
                         _LOGGER.warning("Hermes upstream rate limit reached: %s", err)
                         self._create_issue(ISSUE_RATE_LIMIT, ir.IssueSeverity.WARNING)
-                        yield _make_delta(
-                            MSG_STREAM_INTERRUPTED if emitted_any else MSG_RATE_LIMIT
-                        )
+                        yield _make_delta(MSG_STREAM_INTERRUPTED if emitted_any else MSG_RATE_LIMIT)
                         return
                     except HermesTimeoutError:
                         _LOGGER.warning("Hermes request timed out after %ss", timeout)
-                        yield _make_delta(
-                            MSG_STREAM_INTERRUPTED if emitted_any else MSG_TIMEOUT
-                        )
+                        yield _make_delta(MSG_STREAM_INTERRUPTED if emitted_any else MSG_TIMEOUT)
                         return
                     except HermesConnectionError as err:
                         _LOGGER.warning("Failed to connect to Hermes: %s", err)
                         yield _make_delta(
-                            MSG_STREAM_INTERRUPTED
-                            if emitted_any
-                            else MSG_CANNOT_CONNECT
+                            MSG_STREAM_INTERRUPTED if emitted_any else MSG_CANNOT_CONNECT
                         )
                         return
                     except (HermesError, Exception) as err:
@@ -284,9 +263,7 @@ class HermesAssistConversationEntity(conversation.ConversationEntity):
                         )
                         return
 
-            async for _ in chat_log.async_add_delta_content_stream(
-                self.entity_id, _delta_stream()
-            ):
+            async for _ in chat_log.async_add_delta_content_stream(self.entity_id, _delta_stream()):
                 pass
 
             if succeeded:

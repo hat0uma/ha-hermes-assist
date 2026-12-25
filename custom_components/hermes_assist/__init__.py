@@ -48,9 +48,7 @@ class HermesAssistRuntimeData:
 type HermesAssistConfigEntry = ConfigEntry[HermesAssistRuntimeData]
 
 
-async def async_setup_entry(
-    hass: HomeAssistant, entry: HermesAssistConfigEntry
-) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: HermesAssistConfigEntry) -> bool:
     """Set up Hermes Assist from a config entry."""
     client = HermesAPIClient(
         session=async_get_clientsession(hass),
@@ -62,8 +60,6 @@ async def async_setup_entry(
     return True
 
 
-async def async_unload_entry(
-    hass: HomeAssistant, entry: HermesAssistConfigEntry
-) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: HermesAssistConfigEntry) -> bool:
     """Unload a Hermes Assist config entry."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

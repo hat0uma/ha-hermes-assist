@@ -48,9 +48,7 @@ _LOGGER = logging.getLogger(__name__)
 
 STEP_USER_DATA_SCHEMA = probatio.Schema(
     {
-        probatio.Required(CONF_URL): TextSelector(
-            TextSelectorConfig(type=TextSelectorType.URL)
-        ),
+        probatio.Required(CONF_URL): TextSelector(TextSelectorConfig(type=TextSelectorType.URL)),
         probatio.Required(probatio.Secret(CONF_API_KEY)): TextSelector(
             TextSelectorConfig(type=TextSelectorType.PASSWORD)
         ),
@@ -89,7 +87,7 @@ class HermesAssistConfigFlow(ConfigFlow, domain=DOMAIN):
             await client.async_validate_connection()
         except HermesAuthError:
             return None, {"base": "invalid_auth"}
-        except (HermesConnectionError, HermesTimeoutError):
+        except HermesConnectionError, HermesTimeoutError:
             return None, {"base": "cannot_connect"}
         except Exception:
             _LOGGER.exception("Unexpected error while validating Hermes connection")
@@ -98,19 +96,13 @@ class HermesAssistConfigFlow(ConfigFlow, domain=DOMAIN):
         return url, {}
 
     @override
-    async def async_step_user(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Handle the initial user setup step."""
         if user_input is None:
-            return self.async_show_form(
-                step_id="user", data_schema=STEP_USER_DATA_SCHEMA
-            )
+            return self.async_show_form(step_id="user", data_schema=STEP_USER_DATA_SCHEMA)
 
         api_key = str(user_input[CONF_API_KEY]).strip()
-        url, errors = await self._async_validate_input(
-            str(user_input[CONF_URL]), api_key
-        )
+        url, errors = await self._async_validate_input(str(user_input[CONF_URL]), api_key)
         if errors or url is None:
             return self.async_show_form(
                 step_id="user",
@@ -128,9 +120,7 @@ class HermesAssistConfigFlow(ConfigFlow, domain=DOMAIN):
             data={CONF_URL: url, CONF_API_KEY: api_key},
         )
 
-    async def async_step_reauth(
-        self, entry_data: Mapping[str, Any]
-    ) -> ConfigFlowResult:
+    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
         """Handle reauthentication when Hermes returns 401/403."""
         return await self.async_step_reauth_confirm()
 
@@ -147,9 +137,7 @@ class HermesAssistConfigFlow(ConfigFlow, domain=DOMAIN):
             )
 
         api_key = str(user_input[CONF_API_KEY]).strip()
-        _, errors = await self._async_validate_input(
-            reauth_entry.data[CONF_URL], api_key
-        )
+        _, errors = await self._async_validate_input(reauth_entry.data[CONF_URL], api_key)
         if errors:
             return self.async_show_form(
                 step_id="reauth_confirm",
@@ -178,9 +166,7 @@ class HermesAssistConfigFlow(ConfigFlow, domain=DOMAIN):
             )
 
         api_key = str(user_input[CONF_API_KEY]).strip()
-        url, errors = await self._async_validate_input(
-            str(user_input[CONF_URL]), api_key
-        )
+        url, errors = await self._async_validate_input(str(user_input[CONF_URL]), api_key)
         if errors or url is None:
             return self.async_show_form(
                 step_id="reconfigure",
@@ -214,9 +200,7 @@ class HermesAssistConfigFlow(ConfigFlow, domain=DOMAIN):
 class HermesAssistOptionsFlow(OptionsFlowWithReload):
     """Handle options flow for Hermes Assist with automatic reload."""
 
-    async def async_step_init(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Manage Hermes Assist options."""
         if user_input is not None:
             return self.async_create_entry(
@@ -225,9 +209,7 @@ class HermesAssistOptionsFlow(OptionsFlowWithReload):
                     CONF_TIMEOUT: int(user_input[CONF_TIMEOUT]),
                     CONF_SESSION_KEY: str(user_input[CONF_SESSION_KEY]).strip()
                     or DEFAULT_SESSION_KEY,
-                    CONF_IDLE_TIMEOUT_MINUTES: int(
-                        user_input[CONF_IDLE_TIMEOUT_MINUTES]
-                    ),
+                    CONF_IDLE_TIMEOUT_MINUTES: int(user_input[CONF_IDLE_TIMEOUT_MINUTES]),
                 }
             )
 
@@ -256,9 +238,7 @@ class HermesAssistOptionsFlow(OptionsFlowWithReload):
                 ): TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT)),
                 probatio.Required(
                     CONF_IDLE_TIMEOUT_MINUTES,
-                    default=options.get(
-                        CONF_IDLE_TIMEOUT_MINUTES, DEFAULT_IDLE_TIMEOUT_MINUTES
-                    ),
+                    default=options.get(CONF_IDLE_TIMEOUT_MINUTES, DEFAULT_IDLE_TIMEOUT_MINUTES),
                 ): NumberSelector(
                     NumberSelectorConfig(
                         min=0,

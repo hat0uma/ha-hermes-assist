@@ -20,9 +20,7 @@ _INLINE_CODE_RE = re.compile(r"`([^`]+)`")
 _HR_RE = re.compile(r"(?m)^\s*[-*_]{3,}\s*$")
 _LINE_PREFIX_RE = re.compile(r"(?m)^\s*(?:#{1,6}\s+|>\s*|[-*+•・]\s+|\d+[.)]\s+)")
 _DOUBLE_EMPH_RE = re.compile(r"(\*\*|__|~~)(.*?)\1")
-_SINGLE_ASTERISK_RE = re.compile(
-    r"(?<![0-9A-Za-z*])\*([^\s*](?:[^*]*[^\s*])?)\*(?![0-9A-Za-z*])"
-)
+_SINGLE_ASTERISK_RE = re.compile(r"(?<![0-9A-Za-z*])\*([^\s*](?:[^*]*[^\s*])?)\*(?![0-9A-Za-z*])")
 _EMOJI_RE = re.compile(
     "["
     "\U0001f1e0-\U0001f1ff"
@@ -78,11 +76,7 @@ def _has_unclosed_quote(text: str) -> bool:
 
 def _is_cjk(ch: str) -> bool:
     code = ord(ch)
-    return (
-        0x3000 <= code <= 0x30FF
-        or 0x4E00 <= code <= 0x9FFF
-        or 0xFF00 <= code <= 0xFFEF
-    )
+    return 0x3000 <= code <= 0x30FF or 0x4E00 <= code <= 0x9FFF or 0xFF00 <= code <= 0xFFEF
 
 
 def _find_sentence_end(text: str, *, eof: bool) -> int | None:
@@ -196,12 +190,8 @@ class SentenceStreamProcessor:
                     hold = 1
                 working = self._buf[:-hold] if hold else self._buf
 
-                if _UNFINISHED_URL_RE.search(working) or _UNFINISHED_LINK_RE.search(
-                    working
-                ):
-                    m = _UNFINISHED_URL_RE.search(working) or _UNFINISHED_LINK_RE.search(
-                        working
-                    )
+                if _UNFINISHED_URL_RE.search(working) or _UNFINISHED_LINK_RE.search(working):
+                    m = _UNFINISHED_URL_RE.search(working) or _UNFINISHED_LINK_RE.search(working)
                     assert m is not None
                     working = working[: m.start()]
 

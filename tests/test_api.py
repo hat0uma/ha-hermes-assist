@@ -27,9 +27,7 @@ from custom_components.hermes_assist.api import (
 class FakeStreamReader:
     """Async byte-chunk stream simulating aiohttp.StreamReader.iter_any."""
 
-    def __init__(
-        self, chunks: list[bytes], *, cancel_after: int | None = None
-    ) -> None:
+    def __init__(self, chunks: list[bytes], *, cancel_after: int | None = None) -> None:
         self._chunks = chunks
         self._cancel_after = cancel_after
 
