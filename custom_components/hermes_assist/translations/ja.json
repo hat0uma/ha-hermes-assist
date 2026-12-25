@@ -1,0 +1,73 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hermes Agent に接続",
+        "description": "Hermes API サーバーの URL と Bearer API キーを入力してください。",
+        "data": {
+          "url": "Hermes API URL",
+          "api_key": "API キー"
+        },
+        "data_description": {
+          "url": "Hermes API サーバーのベース URL（例: http://hermes.local:8642）。",
+          "api_key": "Hermes サーバーの ~/.hermes/api_server_key.txt に保存されている Bearer キー。"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Hermes Assist の再認証",
+        "description": "{url} への認証に失敗しました。新しい Hermes API キーを入力してください。",
+        "data": {
+          "api_key": "API キー"
+        }
+      },
+      "reconfigure": {
+        "title": "Hermes Assist の再設定",
+        "description": "Hermes API サーバーの URL と Bearer API キーを更新してください。",
+        "data": {
+          "url": "Hermes API URL",
+          "api_key": "API キー"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Hermes API サーバーに接続できませんでした。",
+      "invalid_auth": "API キーが無効です。",
+      "invalid_url": "URL の形式が正しくありません。http:// または https:// で始まる有効な URL を入力してください。",
+      "unknown": "予期しないエラーが発生しました。"
+    },
+    "abort": {
+      "already_configured": "この Hermes API サーバー URL はすでに登録されています。",
+      "reauth_successful": "再認証が完了しました。",
+      "reconfigure_successful": "設定を更新しました。"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Hermes Assist オプション",
+        "data": {
+          "prompt": "システムプロンプト",
+          "timeout": "応答タイムアウト",
+          "session_key": "セッションキー",
+          "idle_timeout_minutes": "アイドルリセット時間"
+        },
+        "data_description": {
+          "prompt": "音声読み上げ向けに Hermes へ渡す指示文。",
+          "timeout": "Hermes からの応答を待つ最大秒数（10〜300秒）。",
+          "session_key": "デバイス ID と組み合わせて使われるセッションのベースキー。",
+          "idle_timeout_minutes": "無操作が続いた場合に会話を自動リセットする分数（0 で無効）。"
+        }
+      }
+    }
+  },
+  "issues": {
+    "upstream_auth_failed": {
+      "title": "Hermes 側の AI 認証エラー",
+      "description": "Hermes Agent から上流 LLM プロバイダの認証失敗（OAuth 失効など）が報告されました。Hermes サーバー側で認証を再実行してください。正常な応答が返るとこの通知は自動で消えます。"
+    },
+    "upstream_rate_limited": {
+      "title": "Hermes 側の AI 利用枠上限 / レート制限",
+      "description": "Hermes Agent から上流 LLM プロバイダのレート制限または利用枠超過が報告されました。利用状況を確認してください。正常な応答が返るとこの通知は自動で消えます。"
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Hermes Agent",
+        "description": "Enter your Hermes API server URL and Bearer API key.",
+        "data": {
+          "url": "Hermes API URL",
+          "api_key": "API Key"
+        },
+        "data_description": {
+          "url": "Base URL of your Hermes API server (for example, http://hermes.local:8642).",
+          "api_key": "Bearer token from ~/.hermes/api_server_key.txt."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reauthenticate Hermes Assist",
+        "description": "Authentication failed for {url}. Enter the updated Hermes API key.",
+        "data": {
+          "api_key": "API Key"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure Hermes Assist",
+        "description": "Update your Hermes API server URL and Bearer API key.",
+        "data": {
+          "url": "Hermes API URL",
+          "api_key": "API Key"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to Hermes API server.",
+      "invalid_auth": "Invalid API key.",
+      "invalid_url": "Invalid URL. Use http:// or https:// with a valid host.",
+      "unknown": "Unexpected error occurred."
+    },
+    "abort": {
+      "already_configured": "This Hermes API server URL is already configured.",
+      "reauth_successful": "Reauthentication was successful.",
+      "reconfigure_successful": "Reconfiguration was successful."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Hermes Assist Options",
+        "data": {
+          "prompt": "System Prompt",
+          "timeout": "Response Timeout",
+          "session_key": "Session Key",
+          "idle_timeout_minutes": "Idle Reset Timeout"
+        },
+        "data_description": {
+          "prompt": "Instructions sent to Hermes for voice-friendly responses.",
+          "timeout": "Maximum seconds to wait for a response from Hermes.",
+          "session_key": "Base session key combined with each device ID.",
+          "idle_timeout_minutes": "Minutes of inactivity before starting a fresh conversation (0 disables auto-reset)."
+        }
+      }
+    }
+  },
+  "issues": {
+    "upstream_auth_failed": {
+      "title": "Hermes upstream AI authentication failed",
+      "description": "Hermes Agent reported an upstream LLM authentication failure (such as an expired OAuth session). Please re-authenticate the provider on your Hermes server. This notice clears automatically after the next successful response."
+    },
+    "upstream_rate_limited": {
+      "title": "Hermes upstream AI rate limit reached",
+      "description": "Hermes Agent reported a provider rate limit or quota exhaustion. Check your model quota on the Hermes server. This notice clears automatically after the next successful response."
+    }
+  }
+}
