@@ -9,3 +9,9 @@ line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "PYI"]
+
+[tool.mypy]
+python_version = "3.14"
+ignore_missing_imports = true
+warn_redundant_casts = true
+warn_unused_ignores = true

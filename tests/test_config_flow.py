@@ -185,10 +185,13 @@ def test_marketplace_metadata_and_translation_parity() -> None:
     assert hacs["homeassistant"] == "2026.12.0"
 
     manifest = json.loads((COMPONENT_DIR / "manifest.json").read_text(encoding="utf-8"))
+    release_manifest = json.loads(
+        (REPO_ROOT / ".release-please-manifest.json").read_text(encoding="utf-8")
+    )
     assert manifest["domain"] == "hermes_assist"
     assert manifest["requirements"] == []
     assert manifest["config_flow"] is True
-    assert manifest["version"] == "0.1.0"
+    assert manifest["version"] == release_manifest["."]
     assert "conversation" in manifest["dependencies"]
 
     def _key_paths(obj: Any, prefix: str = "") -> set[str]:

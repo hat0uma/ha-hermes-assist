@@ -64,7 +64,7 @@ STEP_REAUTH_DATA_SCHEMA = probatio.Schema(
 )
 
 
-class HermesAssistConfigFlow(ConfigFlow, domain=DOMAIN):
+class HermesAssistConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call-arg]
     """Handle a config flow for Hermes Assist."""
 
     VERSION = 1
