@@ -13,5 +13,5 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/hat0uma/ha-hermes-assist/issues",
   "requirements": [],
-  "version": "0.1.1"
+  "version": "0.2.0"
 }
