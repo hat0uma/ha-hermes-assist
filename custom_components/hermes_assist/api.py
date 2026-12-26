@@ -72,6 +72,41 @@ class StreamResult:
     input_tokens: int = 0
     output_tokens: int = 0
     total_tokens: int = 0
+    job_delegated: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class TextDeltaEvent:
+    """Incremental assistant speech text delta."""
+
+    delta: str
+
+
+@dataclass(frozen=True, slots=True)
+class FillerEvent:
+    """Immediate filler speech + external tool flush event (`hermes_assist.filler`)."""
+
+    text: str
+    tool_name: str
+    call_id: str
+
+
+@dataclass(frozen=True, slots=True)
+class ControlRequestEvent:
+    """Local HA device-control request (`hermes_assist.control_request`)."""
+
+    request_id: str
+    actions: list[dict[str, Any]]
+
+
+@dataclass(frozen=True, slots=True)
+class JobDelegatedEvent:
+    """Async background job creation notification (`hermes_assist.job_delegated`)."""
+
+    job_id: str
+
+
+type StreamEvent = TextDeltaEvent | FillerEvent | ControlRequestEvent | JobDelegatedEvent
 
 
 def normalize_url(raw_url: str) -> str:
@@ -223,10 +258,35 @@ class HermesAPIClient:
         timeout: int,
         model: str = DEFAULT_MODEL,
         result_out: StreamResult | None = None,
+        ha_context: dict[str, Any] | None = None,
     ) -> AsyncGenerator[str]:
-        """Stream assistant text deltas from POST /v1/responses."""
+        """Stream assistant text deltas from POST /v1/responses (backwards-compatible)."""
+        async for ev in self.async_stream_events(
+            text=text,
+            conversation=conversation,
+            instructions=instructions,
+            timeout=timeout,
+            model=model,
+            result_out=result_out,
+            ha_context=ha_context,
+        ):
+            if isinstance(ev, TextDeltaEvent):
+                yield ev.delta
+
+    async def async_stream_events(
+        self,
+        *,
+        text: str,
+        conversation: str,
+        instructions: str,
+        timeout: int,
+        model: str = DEFAULT_MODEL,
+        result_out: StreamResult | None = None,
+        ha_context: dict[str, Any] | None = None,
+    ) -> AsyncGenerator[StreamEvent]:
+        """Stream text deltas and hermes_assist.* extension SSE events from POST /v1/responses."""
         url = f"{self._base_url}/v1/responses"
-        body = {
+        body: dict[str, Any] = {
             "model": model,
             "input": text,
             "instructions": instructions,
@@ -234,6 +294,8 @@ class HermesAPIClient:
             "store": True,
             "conversation": conversation,
         }
+        if ha_context is not None:
+            body["ha_context"] = ha_context
         req_timeout = aiohttp.ClientTimeout(total=timeout, sock_connect=CONNECT_TIMEOUT)
         try:
             async with self._session.post(
@@ -271,11 +333,11 @@ class HermesAPIClient:
                     if total_tokens == 0 and out_text:
                         self._check_zero_token_error(out_text)
                     if out_text:
-                        yield out_text
+                        yield TextDeltaEvent(delta=out_text)
                     return
 
-                async for delta in self._parse_sse(resp.content, result_out):
-                    yield delta
+                async for ev in self._parse_sse_events(resp.content, result_out):
+                    yield ev
         except HermesError:
             raise
         except TimeoutError as err:
@@ -283,11 +345,103 @@ class HermesAPIClient:
         except aiohttp.ClientError as err:
             raise HermesConnectionError(f"Connection error: {type(err).__name__}") from err
 
-    async def _parse_sse(
+    async def async_submit_control_results(
+        self,
+        *,
+        request_id: str,
+        results: list[dict[str, Any]],
+        timeout: int = CONNECT_TIMEOUT,
+    ) -> None:
+        """Send local HA control execution results back via POST /v1/control_results."""
+        url = f"{self._base_url}/v1/control_results"
+        req_timeout = aiohttp.ClientTimeout(total=timeout, sock_connect=CONNECT_TIMEOUT)
+        try:
+            async with self._session.post(
+                url,
+                json={"request_id": request_id, "results": results},
+                headers=self._headers(),
+                timeout=req_timeout,
+                allow_redirects=False,
+            ) as resp:
+                if resp.status in (401, 403):
+                    raise HermesAuthError(f"Gateway authentication failed ({resp.status})")
+                if resp.status >= 400:
+                    raw = (await resp.text())[:300]
+                    raise HermesAPIError(f"control_results failed ({resp.status}): {raw}")
+        except HermesError:
+            raise
+        except TimeoutError as err:
+            raise HermesTimeoutError("Timed out sending control results") from err
+        except aiohttp.ClientError as err:
+            raise HermesConnectionError(f"Connection error: {type(err).__name__}") from err
+
+    async def async_get_job_notifications(
+        self,
+        *,
+        device_id: str | None = None,
+        timeout: int = CONNECT_TIMEOUT,
+    ) -> list[dict[str, Any]]:
+        """Fetch unnotified completed jobs via GET /v1/jobs/notifications."""
+        url = f"{self._base_url}/v1/jobs/notifications"
+        params = {"device_id": device_id} if device_id else None
+        req_timeout = aiohttp.ClientTimeout(total=timeout, sock_connect=CONNECT_TIMEOUT)
+        try:
+            async with self._session.get(
+                url,
+                params=params,
+                headers={"Authorization": f"Bearer {self._api_key}"},
+                timeout=req_timeout,
+                allow_redirects=False,
+            ) as resp:
+                if resp.status in (401, 403):
+                    raise HermesAuthError(f"Gateway authentication failed ({resp.status})")
+                if resp.status != 200:
+                    return []
+                payload = await resp.json(content_type=None)
+        except HermesError:
+            raise
+        except (TimeoutError, aiohttp.ClientError, ValueError) as err:
+            raise HermesConnectionError(f"Connection error: {type(err).__name__}") from err
+
+        jobs = payload.get("jobs") if isinstance(payload, dict) else None
+        if not isinstance(jobs, list):
+            return []
+        return [j for j in jobs if isinstance(j, dict)]
+
+    async def async_ack_job_notification(
+        self,
+        *,
+        job_id: str,
+        timeout: int = CONNECT_TIMEOUT,
+    ) -> None:
+        """Mark a job notification as delivered via POST /v1/jobs/{job_id}/ack."""
+        url = f"{self._base_url}/v1/jobs/{job_id}/ack"
+        req_timeout = aiohttp.ClientTimeout(total=timeout, sock_connect=CONNECT_TIMEOUT)
+        try:
+            async with self._session.post(
+                url,
+                json={},
+                headers=self._headers(),
+                timeout=req_timeout,
+                allow_redirects=False,
+            ) as resp:
+                if resp.status in (401, 403):
+                    raise HermesAuthError(f"Gateway authentication failed ({resp.status})")
+                if resp.status >= 400:
+                    raw = (await resp.text())[:300]
+                    raise HermesAPIError(f"job ack failed ({resp.status}): {raw}")
+        except HermesError:
+            raise
+        except TimeoutError as err:
+            raise HermesTimeoutError("Timed out acking job notification") from err
+        except aiohttp.ClientError as err:
+            raise HermesConnectionError(f"Connection error: {type(err).__name__}") from err
+
+    async def _parse_sse_events(
         self,
         content: aiohttp.StreamReader,
         result_out: StreamResult | None,
-    ) -> AsyncGenerator[str]:
+    ) -> AsyncGenerator[StreamEvent]:
         current_event: str | None = None
         emitted_any = False
         held_prefix: str | None = None
@@ -333,7 +487,27 @@ class HermesAPIClient:
                     held_prefix += delta
                     continue
                 emitted_any = True
-                yield delta
+                yield TextDeltaEvent(delta=delta)
+            elif event_type in ("hermes_assist.filler", "hermes_assist.speech_flush"):
+                text = str(payload.get("text") or "").strip()
+                tool_name = str(payload.get("tool_name") or "search_web")
+                call_id = str(payload.get("call_id") or "hermes_assist_filler")
+                if text:
+                    yield FillerEvent(text=text, tool_name=tool_name, call_id=call_id)
+            elif event_type == "hermes_assist.control_request":
+                req_id = str(payload.get("request_id") or "")
+                actions = payload.get("actions")
+                if req_id and isinstance(actions, list):
+                    yield ControlRequestEvent(
+                        request_id=req_id,
+                        actions=[a for a in actions if isinstance(a, dict)],
+                    )
+            elif event_type == "hermes_assist.job_delegated":
+                job_id = str(payload.get("job_id") or "")
+                if result_out is not None:
+                    result_out.job_delegated = True
+                if job_id:
+                    yield JobDelegatedEvent(job_id=job_id)
             elif event_type in ("response.completed", "response.incomplete"):
                 resp_obj = payload.get("response")
                 if not isinstance(resp_obj, dict):
@@ -344,11 +518,11 @@ class HermesAPIClient:
                     self._check_zero_token_error(full_text)
                 if held_prefix:
                     emitted_any = True
-                    yield held_prefix
+                    yield TextDeltaEvent(delta=held_prefix)
                     held_prefix = None
                 elif not emitted_any and full_text:
                     emitted_any = True
-                    yield full_text
+                    yield TextDeltaEvent(delta=full_text)
             elif event_type in ("response.failed", "error"):
                 resp_obj = payload.get("response")
                 target = resp_obj if isinstance(resp_obj, dict) else payload
@@ -357,7 +531,7 @@ class HermesAPIClient:
                 _LOGGER.debug("Hermes status event: %s", payload.get("kind"))
 
         if held_prefix:
-            yield held_prefix
+            yield TextDeltaEvent(delta=held_prefix)
 
     @staticmethod
     def _check_zero_token_error(text: str) -> None:

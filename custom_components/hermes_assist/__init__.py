@@ -11,6 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import HermesAPIClient
+from .ha_control import ControlExecutor, JobNotificationWatcher
 
 PLATFORMS: list[Platform] = [Platform.CONVERSATION]
 
@@ -23,6 +24,7 @@ class SessionState:
     generation: int = 0
     last_activity: float = 0.0
     turn_count: int = 0
+    sent_chat_log_index: int = 0
 
 
 @dataclass
@@ -43,6 +45,8 @@ class HermesAssistRuntimeData:
     client: HermesAPIClient
     sessions: dict[str, SessionState] = field(default_factory=dict)
     usage: UsageStats = field(default_factory=UsageStats)
+    control_executor: ControlExecutor = field(default_factory=ControlExecutor)
+    job_watcher: JobNotificationWatcher | None = None
 
 
 type HermesAssistConfigEntry = ConfigEntry[HermesAssistRuntimeData]
@@ -55,11 +59,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: HermesAssistConfigEntry)
         base_url=entry.data[CONF_URL],
         api_key=entry.data[CONF_API_KEY],
     )
-    entry.runtime_data = HermesAssistRuntimeData(client=client)
+    watcher = JobNotificationWatcher(hass, client)
+    entry.runtime_data = HermesAssistRuntimeData(client=client, job_watcher=watcher)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: HermesAssistConfigEntry) -> bool:
     """Unload a Hermes Assist config entry."""
+    runtime_data = getattr(entry, "runtime_data", None)
+    if runtime_data is not None and runtime_data.job_watcher is not None:
+        await runtime_data.job_watcher.async_stop()
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
